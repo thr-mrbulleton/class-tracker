@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- iPhone Home Screen Web App meta & icon: замените href у apple-touch-icon на свою иконку при необходимости -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Посещаемость">
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230A84FF'/%3E%3Cstop offset='100%25' stop-color='%230055D4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Crect x='38' y='44' width='104' height='98' rx='20' fill='none' stroke='%23FFFFFF' stroke-width='10'/%3E%3Cpath d='M38 74h104M66 34v20M114 34v20' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M66 105l16 16 32-34' fill='none' stroke='%23FFFFFF' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>Посещаемость</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #F5F5F7;
+      --bg-card: #FFFFFF;
+      --bg-secondary: #EFEFF4;
+      --text-primary: #1D1D1F;
+      --text-secondary: #86868B;
+      --text-tertiary: #AEAEB2;
+      --border-hairline: rgba(0, 0, 0, 0.08);
+      --accent-blue: #007AFF;
+      --accent-green: #34C759;
+      --accent-amber: #FF9F0A;
+      --accent-red: #FF3B30;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #000000;
+        --bg-card: #1C1C1E;
+        --bg-secondary: #2C2C2E;
+        --text-primary: #F5F5F7;
+        --text-secondary: #8E8E93;
+        --text-tertiary: #636366;
+        --border-hairline: rgba(255, 255, 255, 0.1);
+        --accent-blue: #0A84FF;
+        --accent-green: #30D158;
+        --accent-amber: #FF9F0A;
+        --accent-red: #FF453A;
+      }
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      margin: 0;
+      padding: 0;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .apple-header {
+      background-color: rgba(245, 245, 247, 0.82);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--border-hairline);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .apple-header {
+        background-color: rgba(28, 28, 30, 0.82);
+      }
+    }
+
+    .apple-card {
+      background-color: var(--bg-card);
+      border: 0.5px solid var(--border-hairline);
+      transition: transform 0.16s cubic-bezier(0.25, 0.46, 0.45, 0.94), background-color 0.16s ease;
+    }
+
+    .apple-card-interactive:active {
+      transform: scale(0.988);
+    }
+
+    .modal-backdrop {
+      background-color: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .modal-sheet {
+      background-color: var(--bg-card);
+      border: 0.5px solid var(--border-hairline);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+      animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes sheetUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .apple-pill-btn {
+      border-radius: 9999px;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, background-color 0.16s ease;
+    }
+
+    .apple-pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .segmented-track {
+      background-color: var(--bg-secondary);
+      padding: 3px;
+      border-radius: 9999px;
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .segmented-btn {
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 9999px;
+      color: var(--text-secondary);
+      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .segmented-btn:active {
+      transform: scale(0.95);
+    }
+
+    .segmented-btn.active-absent {
+      background-color: var(--bg-card);
+      color: var(--accent-red);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-weight: 600;
+    }
+
+    .segmented-btn.active-half {
+      background-color: var(--bg-card);
+      color: var(--accent-amber);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-weight: 600;
+    }
+
+    .segmented-btn.active-present {
+      background-color: var(--bg-card);
+      color: var(--accent-green);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-weight: 600;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(134, 134, 139, 0.25);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Top Bar -->
+  <header class="apple-header sticky top-0 z-30">
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background-color: rgba(0, 122, 255, 0.12); color: var(--accent-blue);" aria-hidden="true">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="17" rx="4"/>
+            <path d="M3 9h18M8 2v4M16 2v4"/>
+            <path d="M8.5 14.5l2.2 2.2 4.8-5.2"/>
+          </svg>
+        </span>
+        <h1 class="text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] truncate">Посещаемость</h1>
+      </div>
+
+      <button
+        id="openImportBtn"
+        type="button"
+        class="apple-pill-btn no-select inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-medium active:opacity-80 cursor-pointer shrink-0"
+        style="background-color: var(--accent-blue); color: #FFFFFF;"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        <span>Добавить расписание</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Single Screen: Subject List -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 pt-5 pb-16">
+    <div id="listHeader" class="flex items-center justify-between mb-3 px-1 hidden">
+      <span class="text-[12px] font-medium uppercase tracking-[0.04em]" style="color: var(--text-secondary);">Дисциплины</span>
+    </div>
+
+    <div id="subjectsContainer" class="space-y-2.5"></div>
+
+    <div id="emptyState" class="hidden mt-12 text-center px-6 py-12 apple-card rounded-2xl">
+      <h2 class="text-[17px] font-semibold tracking-[-0.01em] mb-1">Нет расписания</h2>
+      <p class="text-[14px] max-w-xs mx-auto leading-relaxed mb-5" style="color: var(--text-secondary);">
+        Скопируйте промпт для нейросети, извлеките пары из PDF и вставьте результат сюда.
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+        <button
+          id="emptyImportBtn"
+          type="button"
+          class="apple-pill-btn no-select inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-5 py-2.5 rounded-full text-[13px] font-medium cursor-pointer active:opacity-80"
+          style="background-color: var(--accent-blue); color: #FFFFFF;"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Импортировать из PDF через ИИ</span>
+        </button>
+        <button
+          id="emptyDemoBtn"
+          type="button"
+          class="apple-pill-btn no-select inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-5 py-2.5 rounded-full text-[13px] font-medium cursor-pointer active:opacity-75"
+          style="background-color: var(--bg-secondary); color: var(--text-primary);"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="12" y1="18" x2="12" y2="12"/>
+            <line x1="9" y1="15" x2="15" y2="15"/>
+          </svg>
+          <span>Загрузить пример</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL 1: Schedule Import & Manual Subject Creation -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-sheet w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden" style="background-color: var(--bg-card);">
+      <div class="px-5 py-4 flex items-center justify-between" style="border-bottom: 0.5px solid var(--border-hairline);">
+        <h2 class="text-[17px] font-semibold tracking-[-0.01em]">Добавить расписание</h2>
+        <button
+          id="closeImportBtn"
+          type="button"
+          aria-label="Закрыть"
+          class="apple-pill-btn no-select w-8 h-8 rounded-full flex items-center justify-center cursor-pointer active:opacity-60"
+          style="background-color: var(--bg-secondary); color: var(--text-secondary);"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-5 pt-4 pb-12 sm:p-5 overflow-y-auto space-y-5 flex-1" style="background-color: var(--bg-card);">
+        <!-- Step 1: AI Prompt -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[13px] font-semibold">Промпт для нейросети</span>
+          </div>
+          <div class="pt-0.5">
+            <button
+              id="copyPromptBtn"
+              type="button"
+              class="apple-pill-btn no-select w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-[13px] font-medium cursor-pointer"
+              style="background-color: var(--bg-secondary); color: var(--text-primary);"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span id="copyPromptText">Этап 1 · Копировать промпт</span>
+            </button>
+          </div>
+        </section>
+
+        <div style="height: 0.5px; background-color: var(--border-hairline);"></div>
+
+        <!-- Step 2: Paste & Import JSON -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="jsonImportInput" class="text-[13px] font-semibold">Импорт JSON</label>
+          </div>
+          <div class="pt-0.5">
+            <button
+              id="pastePromptBtn"
+              type="button"
+              class="apple-pill-btn no-select w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-[13px] font-medium cursor-pointer"
+              style="background-color: var(--bg-secondary); color: var(--text-primary);"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+              </svg>
+              <span id="pastePromptText">Этап 2 · Вставить</span>
+            </button>
+          </div>
+          <textarea
+            id="jsonImportInput"
+            rows="5"
+            placeholder='{"subjects": [{"name": "Математический анализ", "minRequired": 10, "classes": [{"date": "2026-09-02", "dayOfWeek": "Среда", "topic": "Лекция"}]}]}'
+            class="w-full p-3 rounded-xl text-[12px] font-mono focus:outline-none resize-none"
+            style="background-color: var(--bg-secondary); color: var(--text-primary); border: 0.5px solid var(--border-hairline);"
+          ></textarea>
+
+          <p id="importErrorMsg" class="hidden text-[12px] font-medium" style="color: var(--accent-red);"></p>
+
+          <div class="pt-1">
+            <button
+              id="importScheduleBtn"
+              type="button"
+              class="apple-pill-btn no-select inline-flex items-center justify-center gap-1.5 w-full py-2.5 px-5 rounded-full text-[13px] font-medium cursor-pointer active:opacity-80"
+              style="background-color: var(--accent-blue); color: #FFFFFF;"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Импортировать</span>
+            </button>
+          </div>
+        </section>
+
+        <div style="height: 0.5px; background-color: var(--border-hairline);"></div>
+
+        <!-- Step 3: Quick Manual Subject -->
+        <section class="space-y-2.5">
+          <label for="manualSubjectName" class="text-[13px] font-semibold block">Создать предмет вручную</label>
+          <div class="flex gap-2">
+            <input
+              id="manualSubjectName"
+              type="text"
+              placeholder="Название предмета"
+              class="flex-1 px-4 py-2 rounded-full text-[13px] focus:outline-none"
+              style="background-color: var(--bg-secondary); color: var(--text-primary); border: 0.5px solid var(--border-hairline);"
+            >
+            <button
+              id="createManualSubjectBtn"
+              type="button"
+              class="apple-pill-btn no-select inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-medium cursor-pointer active:opacity-80"
+              style="background-color: var(--bg-secondary); color: var(--text-primary);"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              <span>Создать</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Full-Screen Subject Menu -->
+  <div id="subjectModal" class="fixed inset-0 z-40 hidden flex flex-col overflow-hidden" style="background-color: var(--bg-primary);">
+    <div class="w-full h-full flex flex-col overflow-hidden relative">
+      <div class="apple-header px-4 sm:px-6 py-3 shrink-0">
+        <div class="max-w-2xl w-full mx-auto flex items-center justify-between gap-2.5">
+          <button
+            id="backToSubjectsBtn"
+            type="button"
+            class="apple-pill-btn no-select inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] font-medium cursor-pointer active:opacity-70 shrink-0"
+            style="background-color: var(--bg-secondary); color: var(--text-primary);"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            <span>Назад</span>
+          </button>
+
+          <div class="min-w-0 flex-1 text-center">
+            <h2 id="detailSubjectTitle" class="text-[16px] sm:text-[17px] font-semibold tracking-[-0.015em] leading-tight truncate"></h2>
+            <p id="detailSubjectSubtitle" class="text-[12px] mt-0.5 tabular-nums truncate" style="color: var(--text-secondary);"></p>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              id="openMinPopoverBtn"
+              type="button"
+              aria-label="Минимум пар для зачёта"
+              title="Минимум пар для зачёта"
+              class="apple-pill-btn no-select w-8 h-8 rounded-full flex items-center justify-center cursor-pointer active:opacity-60"
+              style="background-color: var(--bg-secondary); color: var(--text-primary);"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="8"/>
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimum Popover -->
+      <div
+        id="minPopoverMenu"
+        class="hidden fixed top-16 right-4 sm:right-[max(1.5rem,calc(50%-18rem))] z-50 w-72 p-3.5 rounded-2xl modal-sheet space-y-2.5"
+        style="border: 0.5px solid var(--border-hairline);"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[13px] font-semibold truncate">Минимум для зачёта</div>
+            <div class="text-[11px] truncate" style="color: var(--text-secondary);">Если пусто — счёт по всем парам</div>
+          </div>
+          <button
+            id="clearMinBtn"
+            type="button"
+            class="apple-pill-btn no-select inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer active:opacity-60 hidden shrink-0"
+            style="background-color: var(--bg-secondary); color: var(--text-secondary);"
+          >
+            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="1 4 1 10 7 10"/>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+            <span>Сброс</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-1.5 no-select pt-0.5">
+          <button
+            id="decMinBtn"
+            type="button"
+            aria-label="Уменьшить минимум"
+            class="apple-pill-btn w-8 h-8 rounded-full flex items-center justify-center text-[16px] font-medium cursor-pointer active:opacity-60"
+            style="background-color: var(--bg-secondary); color: var(--text-primary);"
+          >
+            −
+          </button>
+          <input
+            id="minRequiredInput"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="—"
+            class="flex-1 h-8 text-center rounded-full text-[14px] font-semibold tabular-nums focus:outline-none"
+            style="background-color: var(--bg-secondary); color: var(--text-primary);"
+          >
+          <button
+            id="incMinBtn"
+            type="button"
+            aria-label="Увеличить минимум"
+            class="apple-pill-btn w-8 h-8 rounded-full flex items-center justify-center text-[16px] font-medium cursor-pointer active:opacity-60"
+            style="background-color: var(--bg-secondary); color: var(--text-primary);"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <!-- Subject Screen Body -->
+      <div class="max-w-2xl w-full mx-auto p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
+        <div>
+          <div class="flex items-center justify-between mb-2.5 px-0.5">
+            <span class="text-[12px] font-medium uppercase tracking-[0.04em]" style="color: var(--text-secondary);">Пары</span>
+            <button
+              id="toggleAddClassBtn"
+              type="button"
+              class="apple-pill-btn no-select inline-flex items-center gap-1 text-[12px] font-medium px-3.5 py-1 rounded-full cursor-pointer active:opacity-70"
+              style="background-color: rgba(0, 122, 255, 0.12); color: var(--accent-blue);"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              <span>Добавить пару</span>
+            </button>
+          </div>
+
+          <!-- Add Class Form (Weekday full name, Date, Topic — no room field) -->
+          <div id="addClassForm" class="hidden mb-3.5 p-3.5 rounded-2xl space-y-2.5 apple-card">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select
+                id="newClassWeekday"
+                class="px-3.5 py-2 rounded-full text-[13px] focus:outline-none"
+                style="background-color: var(--bg-secondary); color: var(--text-primary);"
+              >
+                <option value="Понедельник">Понедельник</option>
+                <option value="Вторник">Вторник</option>
+                <option value="Среда">Среда</option>
+                <option value="Четверг">Четверг</option>
+                <option value="Пятница">Пятница</option>
+                <option value="Суббота">Суббота</option>
+                <option value="Воскресенье">Воскресенье</option>
+              </select>
+              <input
+                id="newClassDate"
+                type="date"
+                class="px-3.5 py-2 rounded-full text-[13px] focus:outline-none"
+                style="background-color: var(--bg-secondary); color: var(--text-primary);"
+              >
+            </div>
+            <div class="flex gap-2">
+              <input
+                id="newClassTopic"
+                type="text"
+                placeholder="Тема или тип пары (например, Лекция)"
+                class="flex-1 px-3.5 py-2 rounded-full text-[13px] focus:outline-none"
+                style="background-color: var(--bg-secondary); color: var(--text-primary);"
+              >
+              <button
+                id="confirmAddClassBtn"
+                type="button"
+                class="apple-pill-btn no-select inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-medium cursor-pointer active:opacity-80"
+                style="background-color: var(--accent-blue); color: #FFFFFF;"
+              >
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>Сохранить</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Classes List -->
+          <div id="detailClassesList" class="divide-y rounded-2xl overflow-hidden" style="border: 0.5px solid var(--border-hairline); border-color: var(--border-hairline);"></div>
+        </div>
+
+        <!-- Delete Subject -->
+        <div class="pt-2 flex justify-center">
+          <button
+            id="deleteSubjectBtn"
+            type="button"
+            class="apple-pill-btn no-select inline-flex items-center gap-1.5 text-[13px] font-medium px-5 py-2 rounded-full cursor-pointer active:opacity-70"
+            style="background-color: rgba(255, 59, 48, 0.1); color: var(--accent-red);"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              <path d="M10 11v6M14 11v6"/>
+            </svg>
+            <span id="deleteSubjectBtnLabel">Удалить предмет</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Floating Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 translate-y-2">
+    <div class="px-4 py-2 rounded-full text-[13px] font-medium shadow-lg" style="background-color: var(--text-primary); color: var(--bg-card);">
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'apple_attendance_tracker_v2';
+    const WEEKDAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+
+    const AI_PROMPT_TEXT = `Извлеки из прикреплённого PDF-файла моё расписание занятий на семестр и верни ответ СТРОГО внутри одного блока кода формата \`\`\`json ... \`\`\` (чтобы его было удобно скопировать одной кнопкой), без лишнего текста до или после блока кода.
+
+Строгие правила:
+1. ПОЛНОСТЬЮ ИГНОРИРУЙ и не включай номера аудиторий, кабинетов и корпусов — даже если они есть в PDF, не записывай их ни в одно поле.
+2. Если в один день у одного предмета в расписании идёт 2 слота/занятия подряд или несколько записей — считай их ОДНОЙ парой (один элемент в "classes" за этот день). Для предмета «Английский язык», даже если в расписании в один день указано 4 слота/часа (или 2 по 2), это всегда одна пара за этот день — в "classes" за этот день должен быть только ОДИН элемент.
+3. День недели ("dayOfWeek") всегда пиши ЦЕЛИКОМ с заглавной буквы на русском языке: "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота" или "Воскресенье".
+4. Для каждого занятия укажи дату ("date" в формате YYYY-MM-DD, если есть), полный день недели ("dayOfWeek") и тему/тип занятия ("topic", например "Лекция" или тема занятия, без аудитории).
+5. Если указан минимум посещений для зачёта, запиши целое число в "minRequired", иначе null.
+
+Формат ответа внутри блока кода:
+\`\`\`json
+{
+  "subjects": [
+    {
+      "name": "Название предмета",
+      "minRequired": null,
+      "classes": [
+        { "date": "2026-09-02", "dayOfWeek": "Среда", "topic": "Лекция: Введение" }
+      ]
+    }
+  ]
+}
+\`\`\``;
+
+    // status: null (не отмечено) | 'absent' (0) | 'half' (0.5) | 'present' (1)
+    let appState = {
+      subjects: []
+    };
+
+    let activeSubjectId = null;
+    let deleteSubjectConfirmPending = false;
+    let deleteSubjectTimer = null;
+    let pendingDeleteClassId = null;
+    let toastTimeout = null;
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatNumber(num) {
+      return Number.isInteger(num) ? String(num) : num.toFixed(1).replace(/\.0$/, '');
+    }
+
+    function normalizeWeekday(rawDay, dateStr) {
+      if (typeof rawDay === 'string' && rawDay.trim()) {
+        const clean = rawDay.trim().toLowerCase().replace(/\.$/, '');
+        const map = {
+          'пн': 'Понедельник',
+          'пон': 'Понедельник',
+          'понедельник': 'Понедельник',
+          'вт': 'Вторник',
+          'втр': 'Вторник',
+          'вторник': 'Вторник',
+          'ср': 'Среда',
+          'сред': 'Среда',
+          'среда': 'Среда',
+          'чт': 'Четверг',
+          'чет': 'Четверг',
+          'четверг': 'Четверг',
+          'пт': 'Пятница',
+          'пят': 'Пятница',
+          'пятница': 'Пятница',
+          'сб': 'Суббота',
+          'суб': 'Суббота',
+          'суббота': 'Суббота',
+          'вс': 'Воскресенье',
+          'воск': 'Воскресенье',
+          'воскресенье': 'Воскресенье'
+        };
+        if (map[clean]) return map[clean];
+        const capitalized = clean.charAt(0).toUpperCase() + clean.slice(1);
+        if (WEEKDAYS.includes(capitalized)) return capitalized;
+      }
+
+      if (typeof dateStr === 'string' && dateStr.trim()) {
+        const parts = dateStr.trim().split('-');
+        if (parts.length === 3) {
+          const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          if (!isNaN(d.getTime())) {
+            const jsDay = d.getDay();
+            return jsDay === 0 ? 'Воскресенье' : WEEKDAYS[jsDay - 1];
+          }
+        }
+      }
+
+      return 'Понедельник';
+    }
+
+    function stripRoomInfo(text) {
+      if (typeof text !== 'string') return '';
+      return text
+        .replace(/[,;·\-\s]*\b(?:ауд\.?|аудитория|каб\.?|кабинет|корп\.?|корпус|room)\s*[№#]?\s*[a-zа-яё0-9\-/]+/gi, '')
+        .replace(/^[,;·\-\s]+|[,;·\-\s]+$/g, '')
+        .trim();
+    }
+
+    function collapseSameDayClasses(classesList, subjectName) {
+      const isEnglish = /английск|english/i.test(String(subjectName || ''));
+      const seenByDay = new Map();
+      const result = [];
+
+      for (const cls of (classesList || [])) {
+        const dateStr = typeof cls.date === 'string' ? cls.date.trim() : '';
+        const dayOfWeek = normalizeWeekday(cls.dayOfWeek || cls.weekday || cls.day || '', dateStr);
+        const topic = stripRoomInfo(
+          typeof cls.topic === 'string' ? cls.topic : (typeof cls.type === 'string' ? cls.type : '')
+        );
+        const status = (cls.status === 'present' || cls.status === 'half' || cls.status === 'absent')
+          ? cls.status
+          : null;
+
+        const dayKey = dateStr ? `d:${dateStr}` : `w:${dayOfWeek}`;
+
+        if (seenByDay.has(dayKey)) {
+          const existing = seenByDay.get(dayKey);
+          if (!existing.topic && topic) {
+            existing.topic = topic;
+          } else if (topic && existing.topic && !existing.topic.includes(topic) && !isEnglish) {
+            existing.topic = `${existing.topic} · ${topic}`;
+          }
+          if (!existing.status && status) {
+            existing.status = status;
+          }
+          continue;
+        }
+
+        const entry = {
+          id: cls.id || generateId(),
+          date: dateStr,
+          dayOfWeek,
+          topic,
+          status
+        };
+        seenByDay.set(dayKey, entry);
+        result.push(entry);
+      }
+
+      return result;
+    }
+
+    function formatRussianDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = String(dateStr).trim().split('-');
+      if (parts.length !== 3) return String(dateStr);
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(d.getTime())) return String(dateStr);
+      const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+      return `${d.getDate()} ${months[d.getMonth()]}`;
+    }
+
+    function getSubjectStats(subject) {
+      let attended = 0;
+      const total = Array.isArray(subject.classes) ? subject.classes.length : 0;
+      for (const cls of (subject.classes || [])) {
+        if (cls.status === 'present') attended += 1;
+        else if (cls.status === 'half') attended += 0.5;
+      }
+      const hasMin = typeof subject.minRequired === 'number' && subject.minRequired > 0;
+      const target = hasMin ? subject.minRequired : total;
+      const reachedMin = hasMin && attended >= subject.minRequired;
+      return { attended, total, hasMin, target, reachedMin };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('Ошибка сохранения:', err);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.subjects)) {
+          appState.subjects = parsed.subjects.map(s => {
+            const name = String(s.name || '').trim() || 'Без названия';
+            const rawClasses = Array.isArray(s.classes) ? s.classes.map(c => ({
+              id: c.id || generateId(),
+              date: typeof c.date === 'string' ? c.date : '',
+              dayOfWeek: normalizeWeekday(c.dayOfWeek, c.date),
+              topic: stripRoomInfo(c.topic || c.type || ''),
+              status: (c.status === 'present' || c.status === 'half' || c.status === 'absent') ? c.status : null
+            })) : [];
+            return {
+              id: s.id || generateId(),
+              name,
+              minRequired: (typeof s.minRequired === 'number' && s.minRequired > 0) ? Math.floor(s.minRequired) : null,
+              classes: collapseSameDayClasses(rawClasses, name)
+            };
+          });
+        }
+      } catch (err) {
+        console.error('Ошибка загрузки:', err);
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      if (!toast || !toastText) return;
+      toastText.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    // ==========================================
+    // RENDER MAIN SCREEN
+    // ==========================================
+    function renderMainList() {
+      const container = document.getElementById('subjectsContainer');
+      const emptyState = document.getElementById('emptyState');
+      const listHeader = document.getElementById('listHeader');
+      if (!container || !emptyState || !listHeader) return;
+
+      if (!appState.subjects.length) {
+        container.innerHTML = '';
+        listHeader.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      listHeader.classList.remove('hidden');
+
+      container.innerHTML = appState.subjects.map(subject => {
+        const stats = getSubjectStats(subject);
+        const attendedText = formatNumber(stats.attended);
+        const minPart = stats.hasMin
+          ? ` <span class="opacity-65" style="color: var(--accent-red);" title="Минимум для зачёта: ${subject.minRequired}">(${subject.minRequired})</span>`
+          : '';
+        const counterColor = stats.reachedMin ? 'var(--accent-green)' : 'var(--text-secondary)';
+        const safeId = escapeHtml(subject.id);
+
+        return `
+          <div
+            role="button"
+            tabindex="0"
+            data-subject-id="${safeId}"
+            class="subject-card apple-card apple-card-interactive no-select w-full text-left px-4 py-3.5 rounded-2xl flex items-center justify-between gap-4 cursor-pointer"
+          >
+            <div class="min-w-0 flex items-center pointer-events-none">
+              <span class="text-[16px] font-medium tracking-[-0.01em] truncate" style="color: var(--text-primary);">
+                ${escapeHtml(subject.name)}
+              </span>
+            </div>
+
+            <div class="shrink-0 pointer-events-none">
+              <span class="text-[13px] font-normal tabular-nums tracking-[-0.01em]" style="color: ${counterColor};">
+                ${attendedText} / ${stats.target}${minPart}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // IMPORT MODAL & AI PROMPT
+    // ==========================================
+    function openImportModal() {
+      const errEl = document.getElementById('importErrorMsg');
+      const modal = document.getElementById('importModal');
+      if (errEl) errEl.classList.add('hidden');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeImportModal() {
+      const modal = document.getElementById('importModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function copyAiPrompt() {
+      const btnText = document.getElementById('copyPromptText');
+      const ta = document.createElement('textarea');
+      ta.value = AI_PROMPT_TEXT;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (btnText) btnText.textContent = 'Этап 1 · Скопировано';
+        showToast('Промпт скопирован');
+        setTimeout(() => {
+          if (btnText) btnText.textContent = 'Этап 1 · Копировать промпт';
+        }, 2000);
+      } catch (e) {
+        showToast('Не удалось скопировать');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    async function pasteScheduleFromClipboard() {
+      const input = document.getElementById('jsonImportInput');
+      const errEl = document.getElementById('importErrorMsg');
+      const btnText = document.getElementById('pastePromptText');
+      if (!input) return;
+      if (errEl) errEl.classList.add('hidden');
+
+      try {
+        if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+          throw new Error('Clipboard API unavailable');
+        }
+        const text = await navigator.clipboard.readText();
+        if (typeof text !== 'string' || !text.trim()) {
+          if (errEl) {
+            errEl.textContent = 'Буфер обмена пуст.';
+            errEl.classList.remove('hidden');
+          }
+          showToast('Буфер обмена пуст');
+          return;
+        }
+        input.value = text.trim();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+        if (btnText) {
+          btnText.textContent = 'Этап 2 · Вставлено';
+          setTimeout(() => {
+            btnText.textContent = 'Этап 2 · Вставить';
+          }, 2000);
+        }
+        showToast('Вставлено из буфера');
+      } catch (e) {
+        input.focus();
+        if (errEl) {
+          errEl.textContent = 'Нет доступа к буферу обмена. Вставьте текст вручную или разрешите доступ.';
+          errEl.classList.remove('hidden');
+        }
+        showToast('Не удалось прочитать буфер обмена');
+      }
+    }
+
+    function getSampleData() {
+      return {
+        subjects: [
+          {
+            name: 'Математический анализ',
+            minRequired: 8,
+            classes: [
+              { date: '2026-09-02', dayOfWeek: 'Среда', topic: 'Лекция: Пределы и непрерывность', status: 'present' },
+              { date: '2026-09-09', dayOfWeek: 'Среда', topic: 'Практика: Вычисление пределов', status: 'half' },
+              { date: '2026-09-16', dayOfWeek: 'Среда', topic: 'Лекция: Производные', status: 'present' },
+              { date: '2026-09-23', dayOfWeek: 'Среда', topic: 'Практика: Дифференцирование', status: 'absent' },
+              { date: '2026-09-30', dayOfWeek: 'Среда', topic: 'Лекция: Интегралы', status: null },
+              { date: '2026-10-07', dayOfWeek: 'Среда', topic: 'Практика: Интегрирование', status: null }
+            ]
+          },
+          {
+            name: 'Алгоритмы и структуры данных',
+            minRequired: null,
+            classes: [
+              { date: '2026-09-03', dayOfWeek: 'Четверг', topic: 'Лекция: Сложность алгоритмов', status: 'present' },
+              { date: '2026-09-10', dayOfWeek: 'Четверг', topic: 'Практика: Списки и стеки', status: 'present' },
+              { date: '2026-09-17', dayOfWeek: 'Четверг', topic: 'Лекция: Деревья и графы', status: null },
+              { date: '2026-09-24', dayOfWeek: 'Четверг', topic: 'Практика: Обход графов', status: null }
+            ]
+          }
+        ]
+      };
+    }
+
+    function loadDemoData() {
+      const sample = getSampleData();
+      appState.subjects = sample.subjects.map(s => ({
+        id: generateId(),
+        name: s.name,
+        minRequired: s.minRequired,
+        classes: collapseSameDayClasses(s.classes, s.name)
+      }));
+      saveState();
+      renderMainList();
+      showToast('Пример загружен');
+    }
+
+    function importScheduleJson(mode = 'replace') {
+      const input = document.getElementById('jsonImportInput');
+      const errEl = document.getElementById('importErrorMsg');
+      if (!input || !errEl) return;
+
+      errEl.classList.add('hidden');
+      const raw = input.value.trim();
+      if (!raw) {
+        errEl.textContent = 'Вставьте JSON перед импортом.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const codeBlockMatch = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      const cleaned = (codeBlockMatch ? codeBlockMatch[1] : raw)
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (e) {
+        errEl.textContent = 'Некорректный JSON. Проверьте синтаксис.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const rawSubjects = Array.isArray(parsed) ? parsed : (parsed && parsed.subjects);
+      if (!Array.isArray(rawSubjects) || rawSubjects.length === 0) {
+        errEl.textContent = 'Не найден массив предметов ("subjects").';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const normalized = rawSubjects
+        .filter(item => item && typeof item.name === 'string' && item.name.trim())
+        .map(item => {
+          const subjectName = item.name.trim();
+          const minNum = Number(item.minRequired);
+          const minRequired = (!isNaN(minNum) && minNum > 0) ? Math.floor(minNum) : null;
+          const classesList = Array.isArray(item.classes) ? item.classes : [];
+          const classes = collapseSameDayClasses(classesList, subjectName);
+          classes.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+          return {
+            id: generateId(),
+            name: subjectName,
+            minRequired,
+            classes
+          };
+        });
+
+      if (!normalized.length) {
+        errEl.textContent = 'Не удалось распознать ни одного предмета.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (mode === 'merge') {
+        appState.subjects = [...appState.subjects, ...normalized];
+      } else {
+        appState.subjects = normalized;
+      }
+
+      saveState();
+      renderMainList();
+      input.value = '';
+      closeImportModal();
+      showToast(`Импортировано предметов: ${normalized.length}`);
+    }
+
+    function createManualSubject() {
+      const input = document.getElementById('manualSubjectName');
+      if (!input) return;
+      const name = input.value.trim();
+      if (!name) {
+        showToast('Введите название предмета');
+        return;
+      }
+      const subj = {
+        id: generateId(),
+        name,
+        minRequired: null,
+        classes: []
+      };
+      appState.subjects.unshift(subj);
+      saveState();
+      renderMainList();
+      input.value = '';
+      closeImportModal();
+      openSubjectModal(subj.id);
+      showToast('Предмет создан');
+    }
+
+    // ==========================================
+    // FULL-SCREEN SUBJECT MENU
+    // ==========================================
+    function getActiveSubject() {
+      return appState.subjects.find(s => s.id === activeSubjectId) || null;
+    }
+
+    function openSubjectModal(subjectId) {
+      const exists = appState.subjects.some(s => s.id === subjectId);
+      if (!exists) return;
+
+      activeSubjectId = subjectId;
+      pendingDeleteClassId = null;
+      resetDeleteSubjectConfirm();
+
+      const popover = document.getElementById('minPopoverMenu');
+      const addForm = document.getElementById('addClassForm');
+      const modal = document.getElementById('subjectModal');
+      if (popover) popover.classList.add('hidden');
+      if (addForm) addForm.classList.add('hidden');
+
+      renderSubjectDetail();
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeSubjectModal() {
+      activeSubjectId = null;
+      pendingDeleteClassId = null;
+      resetDeleteSubjectConfirm();
+
+      const popover = document.getElementById('minPopoverMenu');
+      const modal = document.getElementById('subjectModal');
+      if (popover) popover.classList.add('hidden');
+      if (modal) modal.classList.add('hidden');
+      renderMainList();
+    }
+
+    function resetDeleteSubjectConfirm() {
+      deleteSubjectConfirmPending = false;
+      clearTimeout(deleteSubjectTimer);
+      const label = document.getElementById('deleteSubjectBtnLabel');
+      if (label) label.textContent = 'Удалить предмет';
+    }
+
+    function toggleMinPopover(event) {
+      if (event) event.stopPropagation();
+      const popover = document.getElementById('minPopoverMenu');
+      if (popover) popover.classList.toggle('hidden');
+    }
+
+    function renderSubjectDetail() {
+      const subject = getActiveSubject();
+      if (!subject) return;
+
+      const stats = getSubjectStats(subject);
+      const titleEl = document.getElementById('detailSubjectTitle');
+      const subEl = document.getElementById('detailSubjectSubtitle');
+      const minInput = document.getElementById('minRequiredInput');
+      const clearMinBtn = document.getElementById('clearMinBtn');
+      const listEl = document.getElementById('detailClassesList');
+
+      if (titleEl) titleEl.textContent = subject.name;
+      if (subEl) {
+        const parts = [`${formatNumber(stats.attended)} / ${stats.target}`];
+        if (stats.hasMin) parts.push(`всего пар: ${stats.total}`);
+        subEl.textContent = parts.join(' · ');
+      }
+
+      if (minInput && clearMinBtn) {
+        if (stats.hasMin) {
+          minInput.value = subject.minRequired;
+          clearMinBtn.classList.remove('hidden');
+        } else {
+          minInput.value = '';
+          clearMinBtn.classList.add('hidden');
+        }
+      }
+
+      if (!listEl) return;
+
+      if (!subject.classes.length) {
+        listEl.innerHTML = `
+          <div class="p-6 text-center text-[13px]" style="color: var(--text-secondary); background-color: var(--bg-card);">
+            Пар пока нет. Нажмите «Добавить пару».
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = subject.classes.map((cls, idx) => {
+        const weekdayFull = normalizeWeekday(cls.dayOfWeek, cls.date);
+        const dateFormatted = formatRussianDate(cls.date);
+        const headingText = dateFormatted ? `${weekdayFull}, ${dateFormatted}` : weekdayFull;
+        const cleanTopic = stripRoomInfo(cls.topic || '');
+        const safeClassId = escapeHtml(cls.id);
+
+        if (pendingDeleteClassId === cls.id) {
+          return `
+            <div class="px-3.5 py-3 flex items-center justify-between gap-3" style="background-color: var(--bg-card); border-color: var(--border-hairline);">
+              <div class="min-w-0">
+                <div class="text-[14px] font-medium truncate">Удалить пару · ${escapeHtml(headingText)}?</div>
+                ${cleanTopic ? `<div class="text-[12px] truncate" style="color: var(--text-secondary);">${escapeHtml(cleanTopic)}</div>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 no-select">
+                <button
+                  type="button"
+                  data-action="cancel-delete-class"
+                  class="apple-pill-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer active:opacity-75"
+                  style="background-color: var(--bg-secondary); color: var(--text-primary);"
+                >
+                  <span>Отмена</span>
+                </button>
+                <button
+                  type="button"
+                  data-action="confirm-delete-class"
+                  data-class-id="${safeClassId}"
+                  class="apple-pill-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer active:opacity-80"
+                  style="background-color: var(--accent-red); color: #FFFFFF;"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6M14 11v6"/>
+                  </svg>
+                  <span>Удалить</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" style="background-color: var(--bg-card); border-color: var(--border-hairline);">
+            <div class="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
+              <div class="min-w-0">
+                <div class="text-[14px] font-medium">
+                  <span class="mr-1.5 text-[12px] tabular-nums" style="color: var(--text-tertiary);">${idx + 1}.</span>${escapeHtml(headingText)}
+                </div>
+                ${cleanTopic ? `<div class="text-[12px] truncate" style="color: var(--text-secondary);">${escapeHtml(cleanTopic)}</div>` : ''}
+              </div>
+
+              <button
+                type="button"
+                data-action="request-delete-class"
+                data-class-id="${safeClassId}"
+                aria-label="Удалить пару"
+                class="apple-pill-btn no-select sm:hidden w-7 h-7 rounded-full flex items-center justify-center opacity-50 hover:opacity-100 cursor-pointer shrink-0"
+                style="color: var(--text-secondary);"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-2">
+              <div class="segmented-track no-select w-full sm:w-auto justify-between sm:justify-start">
+                <button
+                  type="button"
+                  data-action="set-status"
+                  data-class-id="${safeClassId}"
+                  data-status="absent"
+                  class="segmented-btn flex-1 sm:flex-initial ${cls.status === 'absent' ? 'active-absent' : ''}"
+                >
+                  <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                  </svg>
+                  <span>Пропустил</span>
+                </button>
+                <button
+                  type="button"
+                  data-action="set-status"
+                  data-class-id="${safeClassId}"
+                  data-status="half"
+                  class="segmented-btn flex-1 sm:flex-initial ${cls.status === 'half' ? 'active-half' : ''}"
+                >
+                  <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>
+                  </svg>
+                  <span>Половина</span>
+                </button>
+                <button
+                  type="button"
+                  data-action="set-status"
+                  data-class-id="${safeClassId}"
+                  data-status="present"
+                  class="segmented-btn flex-1 sm:flex-initial ${cls.status === 'present' ? 'active-present' : ''}"
+                >
+                  <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                  <span>Был</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                data-action="request-delete-class"
+                data-class-id="${safeClassId}"
+                aria-label="Удалить пару"
+                class="apple-pill-btn no-select hidden sm:flex w-7 h-7 rounded-full items-center justify-center opacity-40 hover:opacity-90 cursor-pointer shrink-0"
+                style="color: var(--text-secondary);"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setClassStatus(classId, status) {
+      const subject = getActiveSubject();
+      if (!subject) return;
+      const cls = subject.classes.find(c => c.id === classId);
+      if (!cls) return;
+      cls.status = (cls.status === status) ? null : status;
+      saveState();
+      renderSubjectDetail();
+      renderMainList();
+    }
+
+    function adjustMinRequired(delta) {
+      const subject = getActiveSubject();
+      if (!subject) return;
+      const current = (typeof subject.minRequired === 'number' && subject.minRequired > 0) ? subject.minRequired : 0;
+      const next = Math.max(0, current + delta);
+      subject.minRequired = next === 0 ? null : next;
+      saveState();
+      renderSubjectDetail();
+      renderMainList();
+    }
+
+    function setMinRequiredDirect(val) {
+      const subject = getActiveSubject();
+      if (!subject) return;
+      const num = parseInt(val, 10);
+      subject.minRequired = (!isNaN(num) && num > 0) ? num : null;
+      saveState();
+      renderSubjectDetail();
+      renderMainList();
+    }
+
+    function clearMinRequired() {
+      const subject = getActiveSubject();
+      if (!subject) return;
+      subject.minRequired = null;
+      saveState();
+      renderSubjectDetail();
+      renderMainList();
+    }
+
+    function toggleAddClassForm() {
+      const form = document.getElementById('addClassForm');
+      const weekdaySelect = document.getElementById('newClassWeekday');
+      const dateInput = document.getElementById('newClassDate');
+      if (!form) return;
+
+      const opening = form.classList.contains('hidden');
+      if (opening) {
+        const today = new Date().toISOString().split('T')[0];
+        if (dateInput && !dateInput.value) dateInput.value = today;
+        if (weekdaySelect) {
+          weekdaySelect.value = normalizeWeekday('', dateInput ? dateInput.value : today);
+        }
+        form.classList.remove('hidden');
+      } else {
+        form.classList.add('hidden');
+      }
+    }
+
+    function addClassToSubject() {
+      const subject = getActiveSubject();
+      if (!subject) return;
+
+      const weekdaySelect = document.getElementById('newClassWeekday');
+      const dateInput = document.getElementById('newClassDate');
+      const topicInput = document.getElementById('newClassTopic');
+      const form = document.getElementById('addClassForm');
+
+      const dateVal = dateInput ? dateInput.value.trim() : '';
+      const weekdayVal = normalizeWeekday(weekdaySelect ? weekdaySelect.value : '', dateVal);
+      const topicVal = stripRoomInfo(topicInput ? topicInput.value.trim() : '');
+
+      subject.classes.push({
+        id: generateId(),
+        date: dateVal,
+        dayOfWeek: weekdayVal,
+        topic: topicVal,
+        status: null
+      });
+
+      subject.classes.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      saveState();
+
+      if (topicInput) topicInput.value = '';
+      if (form) form.classList.add('hidden');
+
+      renderSubjectDetail();
+      renderMainList();
+      showToast('Пара добавлена');
+    }
+
+    function requestDeleteClass(classId) {
+      pendingDeleteClassId = classId;
+      renderSubjectDetail();
+    }
+
+    function cancelDeleteClass() {
+      pendingDeleteClassId = null;
+      renderSubjectDetail();
+    }
+
+    function confirmDeleteClass(classId) {
+      const subject = getActiveSubject();
+      if (!subject) return;
+      pendingDeleteClassId = null;
+      subject.classes = subject.classes.filter(c => c.id !== classId);
+      saveState();
+      renderSubjectDetail();
+      renderMainList();
+      showToast('Пара удалена');
+    }
+
+    function handleDeleteSubject() {
+      const label = document.getElementById('deleteSubjectBtnLabel');
+      if (!deleteSubjectConfirmPending) {
+        deleteSubjectConfirmPending = true;
+        if (label) label.textContent = 'Нажмите ещё раз для удаления';
+        clearTimeout(deleteSubjectTimer);
+        deleteSubjectTimer = setTimeout(() => {
+          resetDeleteSubjectConfirm();
+        }, 3000);
+        return;
+      }
+
+      appState.subjects = appState.subjects.filter(s => s.id !== activeSubjectId);
+      saveState();
+      closeSubjectModal();
+      showToast('Предмет удалён');
+    }
+
+    // ==========================================
+    // BIND ALL EVENTS RELIABLY
+    // ==========================================
+    function bindAllEvents() {
+      // Top & empty state buttons
+      const openImportBtn = document.getElementById('openImportBtn');
+      if (openImportBtn) openImportBtn.addEventListener('click', openImportModal);
+
+      const emptyImportBtn = document.getElementById('emptyImportBtn');
+      if (emptyImportBtn) emptyImportBtn.addEventListener('click', openImportModal);
+
+      const emptyDemoBtn = document.getElementById('emptyDemoBtn');
+      if (emptyDemoBtn) emptyDemoBtn.addEventListener('click', loadDemoData);
+
+      // Import modal buttons
+      const closeImportBtn = document.getElementById('closeImportBtn');
+      if (closeImportBtn) closeImportBtn.addEventListener('click', closeImportModal);
+
+      const copyPromptBtn = document.getElementById('copyPromptBtn');
+      if (copyPromptBtn) copyPromptBtn.addEventListener('click', copyAiPrompt);
+
+      const pastePromptBtn = document.getElementById('pastePromptBtn');
+      if (pastePromptBtn) pastePromptBtn.addEventListener('click', pasteScheduleFromClipboard);
+
+      const importScheduleBtn = document.getElementById('importScheduleBtn');
+      if (importScheduleBtn) importScheduleBtn.addEventListener('click', () => importScheduleJson('replace'));
+
+      const createManualSubjectBtn = document.getElementById('createManualSubjectBtn');
+      if (createManualSubjectBtn) createManualSubjectBtn.addEventListener('click', createManualSubject);
+
+      const manualSubjectInput = document.getElementById('manualSubjectName');
+      if (manualSubjectInput) {
+        manualSubjectInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            createManualSubject();
+          }
+        });
+      }
+
+      // Subject cards delegation + keyboard activation
+      const subjectsContainer = document.getElementById('subjectsContainer');
+      if (subjectsContainer) {
+        subjectsContainer.addEventListener('click', (e) => {
+          const card = e.target.closest('[data-subject-id]');
+          if (!card || !subjectsContainer.contains(card)) return;
+          const id = card.getAttribute('data-subject-id');
+          if (id) openSubjectModal(id);
+        });
+
+        subjectsContainer.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            const card = e.target.closest('[data-subject-id]');
+            if (!card || !subjectsContainer.contains(card)) return;
+            e.preventDefault();
+            const id = card.getAttribute('data-subject-id');
+            if (id) openSubjectModal(id);
+          }
+        });
+      }
+
+      // Subject full-screen menu buttons
+      const backToSubjectsBtn = document.getElementById('backToSubjectsBtn');
+      if (backToSubjectsBtn) backToSubjectsBtn.addEventListener('click', closeSubjectModal);
+
+      const openMinPopoverBtn = document.getElementById('openMinPopoverBtn');
+      if (openMinPopoverBtn) openMinPopoverBtn.addEventListener('click', toggleMinPopover);
+
+      const clearMinBtn = document.getElementById('clearMinBtn');
+      if (clearMinBtn) clearMinBtn.addEventListener('click', clearMinRequired);
+
+      const decMinBtn = document.getElementById('decMinBtn');
+      if (decMinBtn) decMinBtn.addEventListener('click', () => adjustMinRequired(-1));
+
+      const incMinBtn = document.getElementById('incMinBtn');
+      if (incMinBtn) incMinBtn.addEventListener('click', () => adjustMinRequired(1));
+
+      const minRequiredInput = document.getElementById('minRequiredInput');
+      if (minRequiredInput) {
+        minRequiredInput.addEventListener('change', (e) => setMinRequiredDirect(e.target.value));
+      }
+
+      const toggleAddClassBtn = document.getElementById('toggleAddClassBtn');
+      if (toggleAddClassBtn) toggleAddClassBtn.addEventListener('click', toggleAddClassForm);
+
+      const newClassDate = document.getElementById('newClassDate');
+      const newClassWeekday = document.getElementById('newClassWeekday');
+      if (newClassDate && newClassWeekday) {
+        newClassDate.addEventListener('change', () => {
+          if (newClassDate.value) {
+            newClassWeekday.value = normalizeWeekday('', newClassDate.value);
+          }
+        });
+      }
+
+      const confirmAddClassBtn = document.getElementById('confirmAddClassBtn');
+      if (confirmAddClassBtn) confirmAddClassBtn.addEventListener('click', addClassToSubject);
+
+      const deleteSubjectBtn = document.getElementById('deleteSubjectBtn');
+      if (deleteSubjectBtn) deleteSubjectBtn.addEventListener('click', handleDeleteSubject);
+
+      // Class rows delegation (status pills & two-step delete)
+      const detailClassesList = document.getElementById('detailClassesList');
+      if (detailClassesList) {
+        detailClassesList.addEventListener('click', (e) => {
+          const actionBtn = e.target.closest('[data-action]');
+          if (!actionBtn || !detailClassesList.contains(actionBtn)) return;
+          const action = actionBtn.getAttribute('data-action');
+          const classId = actionBtn.getAttribute('data-class-id');
+
+          if (action === 'set-status' && classId) {
+            const status = actionBtn.getAttribute('data-status');
+            setClassStatus(classId, status);
+          } else if (action === 'request-delete-class' && classId) {
+            requestDeleteClass(classId);
+          } else if (action === 'cancel-delete-class') {
+            cancelDeleteClass();
+          } else if (action === 'confirm-delete-class' && classId) {
+            confirmDeleteClass(classId);
+          }
+        });
+      }
+
+      // Close minimum popover when clicking outside it
+      document.addEventListener('click', (e) => {
+        const popover = document.getElementById('minPopoverMenu');
+        const minBtn = document.getElementById('openMinPopoverBtn');
+        if (!popover || popover.classList.contains('hidden')) return;
+        const clickedInsidePopover = popover.contains(e.target);
+        const clickedMinBtn = minBtn && minBtn.contains(e.target);
+        if (!clickedInsidePopover && !clickedMinBtn) {
+          popover.classList.add('hidden');
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      bindAllEvents();
+      renderMainList();
+    });
+  </script>
+</body>
+</html>
