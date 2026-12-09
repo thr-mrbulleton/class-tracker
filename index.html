@@ -374,7 +374,7 @@
           <textarea
             id="jsonImportInput"
             rows="5"
-            placeholder='{"subjects": [{"name": "Математический анализ", "minRequired": 10, "classes": [{"date": "2026-09-02", "dayOfWeek": "Среда", "topic": "Лекция"}]}]}'
+            placeholder="Вставьте сюда текст"
             class="w-full p-3 rounded-xl text-[12px] font-mono focus:outline-none resize-none"
             style="background-color: var(--bg-secondary); color: var(--text-primary); border: 0.5px solid var(--border-hairline);"
           ></textarea>
@@ -746,10 +746,10 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
     }
 
     function formatNumber(num) {
@@ -973,9 +973,10 @@
         const baseColor = stats.allClosed ? 'var(--accent-green)' : 'var(--text-secondary)';
         const minColor = (stats.reachedMin || stats.allClosed) ? 'var(--accent-green)' : 'var(--accent-red)';
         const minOpacityClass = (stats.reachedMin || stats.allClosed) ? '' : 'opacity-65';
+        const slash = `<span style="color: var(--text-secondary)">/</span>`;
         const counterText = stats.hasMin
-          ? `<span style="color: ${baseColor}">${attendedText}</span>/<span class="${minOpacityClass}" style="color: ${minColor}">${subject.minRequired}</span>/<span style="color: ${baseColor}">${stats.total}</span>`
-          : `<span style="color: ${baseColor}">${attendedText}/${stats.total}</span>`;
+          ? `<span style="color: ${baseColor}">${attendedText}</span>${slash}<span class="${minOpacityClass}" style="color: ${minColor}">${subject.minRequired}</span>${slash}<span style="color: ${baseColor}">${stats.total}</span>`
+          : `<span style="color: ${baseColor}">${attendedText}${slash}${stats.total}</span>`;
         const safeId = escapeHtml(subject.id);
 
         return `
